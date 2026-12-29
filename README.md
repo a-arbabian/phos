@@ -1,6 +1,8 @@
 # Phos
 
-A paper-like display filter for **KDE Plasma on Wayland**. Pick Paper, Color, Sunset, Amber or Ember from the tray, then adjust tone, ink, grayscale, grain and dimming across your desktop.
+Phos is an independent reimplementation of the paper-like display filter from **Phos Lite for macOS**, built for **KDE Plasma on Wayland**. This Linux project is unaffiliated with the developers of Phos Lite.
+
+Pick Paper, Color, Sunset, Amber or Ember from the tray, then adjust tone, ink, grayscale, grain and dimming across your desktop.
 
 Phos runs locally. The KWin effect generates its own static paper texture and processes only the regions KWin repaints. No external assets or accounts are required.
 
@@ -54,4 +56,4 @@ If the plugin prevents login after a KWin update, switch to a text console, sign
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). This is an independent Linux project inspired by Phos Lite.
+GPL-3.0-or-later. See [LICENSE](LICENSE).
