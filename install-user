@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+plugins="$HOME/.local/lib/grappa"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+unit="$conf/systemd/user/plasma-kwin_wayland.service.d"
+if [[ $EUID == 0 ]]; then
+  echo 'Run this as your Plasma user, without sudo.' >&2
+  exit 1
+fi
+for tool in kwriteconfig6 kreadconfig6 kbuildsycoca6 systemctl; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+done
+./build-release
+if grep -aq 'damage=%lld' build/kwin/effects/plugins/grappa.so; then
+  echo 'Build a release without GRAPPA_TEST before installation.' >&2
+  exit 1
+fi
+install -Dm755 build/kwin/effects/plugins/grappa.so "$plugins/kwin/effects/plugins/grappa.so"
+mkdir -p "$unit" "$data/applications"
+cat > "$unit/grappa.conf" <<END
+[Service]
+Environment="QT_PLUGIN_PATH=%h/.local/lib/grappa${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+END
+./install-panel
+if ! kreadconfig6 --file kwinrc --group Plugins --key grappaEnabled | grep -Eq '^(true|false)$'; then
+    kwriteconfig6 --file kwinrc --group Plugins --key grappaEnabled --type bool true
+fi
+systemctl --user daemon-reload
+echo 'Phos installed. Sign out of Plasma and back in to load the new plugin.'

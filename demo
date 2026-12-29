@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ ${1:-} != --inside ]]; then
+    mode=${1:---window}
+    [[ $mode == --window || $mode == --test ]] || exit 2
+    if [[ $mode == --window ]]; then
+        host=${WAYLAND_DISPLAY:?Start the demo inside a Wayland desktop}
+        [[ $host = /* ]] || host=$XDG_RUNTIME_DIR/$host
+    fi
+    ./build-release
+    root=$(mktemp -d)
+    trap 'rm -rf "$root"' EXIT
+    unset WAYLAND_DISPLAY DISPLAY WAYLAND_SOCKET SESSION_MANAGER
+    export HOME=$root XDG_RUNTIME_DIR=$root XDG_CONFIG_HOME=$root/config XDG_DATA_HOME=$root/share XDG_CACHE_HOME=$root/cache
+    export QT_PLUGIN_PATH=$PWD/build QT_QPA_PLATFORMTHEME=generic
+    dbus-run-session --config-file="$PWD/demo-bus.conf" -- ./demo --inside "$mode" "${host:-}"
+    exit
+fi
+args=(--wayland-display "$3")
+panel=(--demo)
+if [[ $2 == --test ]]; then
+    args=(--virtual)
+    panel+=(--test)
+fi
+kwin_wayland "${args[@]}" --width "${GRAPPA_WIDTH:-820}" --height "${GRAPPA_HEIGHT:-620}" --no-lockscreen --no-global-shortcuts -s grappa-demo &
+compositor=$!
+trap 'kill "$compositor" 2>/dev/null || true; wait "$compositor" || true' EXIT
+export WAYLAND_DISPLAY=grappa-demo QT_QPA_PLATFORM=wayland
+for i in {1..60}; do
+    kill -0 "$compositor"
+    if qdbus6 org.kde.KWin /Effects >/dev/null 2>&1; then break; fi
+    sleep .1
+done
+./build/phos-panel "${panel[@]}"
+if [[ $2 == --test ]]; then
+    grep -q '^tone=40$' "$XDG_CONFIG_HOME/grappa/paper.conf"
+    echo 'Phos virtual session passed.'
+fi

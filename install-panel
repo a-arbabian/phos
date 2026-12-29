@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$conf/autostart" "$data/applications"
+install -Dm755 build/phos-panel "$HOME/.local/bin/phos"
+install -Dm644 phos.svg "$data/icons/hicolor/scalable/apps/phos.svg"
+cat > "$data/applications/grappa.desktop" <<END
+[Desktop Entry]
+Type=Application
+Name=Phos
+GenericName=Paper Display Controls
+Comment=Adjust desktop paper tone, ink, grayscale, grain and dimming
+Exec="$HOME/.local/bin/phos"
+Icon=phos
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=Paper;Color;Display;Ember;Amber;Sunset;
+END
+cat > "$conf/autostart/phos.desktop" <<END
+[Desktop Entry]
+Type=Application
+Name=Phos
+Comment=Show Phos controls in the system tray
+Exec="$HOME/.local/bin/phos" --tray
+Icon=phos
+OnlyShowIn=KDE;
+END
+kbuildsycoca6

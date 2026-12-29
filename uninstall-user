@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+plugin="$HOME/.local/lib/grappa/kwin/effects/plugins/grappa.so"
+if [[ $EUID == 0 || ! -f $plugin ]]; then
+    echo 'Run this as the desktop user who installed Phos.' >&2
+    exit 1
+fi
+kwriteconfig6 --file kwinrc --group Plugins --key grappaEnabled --type bool false
+qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect grappa || true
+for path in "$plugin" "$HOME/.local/bin/phos" "$conf/autostart/phos.desktop" \
+    "$data/applications/grappa.desktop" "$data/icons/hicolor/scalable/apps/phos.svg" \
+    "$conf/systemd/user/plasma-kwin_wayland.service.d/grappa.conf"; do
+    if [[ -f $path ]]; then unlink "$path"; fi
+done
+kwriteconfig6 --file kwinrc --group Plugins --key grappaEnabled --delete
+systemctl --user daemon-reload
+kbuildsycoca6
+echo 'Phos removed. Sign out and back in to finish.'
